@@ -193,7 +193,7 @@
 
       if (this.tapTimes.length >= 3 && typeof this.onTripleTap === "function") {
         this.tapTimes = [];
-        this.onTripleTap();
+        this.onTripleTap(this.video);
       }
     }
 

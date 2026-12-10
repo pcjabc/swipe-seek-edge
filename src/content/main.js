@@ -44,9 +44,9 @@
 
     if (!detector) {
       detector = new SwipeSeek.VideoDetector(currentSettings, overlay, {
-        onTripleTap: function openPanel() {
+        onTripleTap: function openPanel(video) {
           if (settingsPanel) {
-            settingsPanel.open();
+            settingsPanel.open(video);
           }
         },
         onFirstScrub: function maybeHint() {
