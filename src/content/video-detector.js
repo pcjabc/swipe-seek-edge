@@ -92,6 +92,9 @@
           this.overlay,
           {
             eventTarget: resolveGestureTarget(video),
+            acceptTouchStart: isHuangguoHost(global.location && global.location.hostname)
+              ? (event, touch) => isHuangguoVideoTouched(video, event, touch)
+              : undefined,
             onTripleTap: this.options.onTripleTap,
             onFirstScrub: this.options.onFirstScrub
           }
@@ -119,7 +122,46 @@
     return /(^|\.)jable\.tv$/i.test(hostname || "");
   }
 
+  function isHuangguoHost(hostname) {
+    return /(^|\.)huangguo\.video$/i.test(hostname || "");
+  }
+
+  function isHuangguoVideoTouched(video, event, touch) {
+    // Bind on the document only for Huangguo so a sibling overlay cannot hide
+    // the touch from the player. Don't take touches on links or player controls.
+    const interactive = "a[href], button, input, select, textarea, [role='button'], [role='slider'], [contenteditable='true']";
+    if (event.target && typeof event.target.closest === "function" &&
+        event.target.closest(interactive)) {
+      return false;
+    }
+
+    const hits = video.ownerDocument.elementsFromPoint(touch.clientX, touch.clientY);
+    const visibleVideo = hits.find((node) => node instanceof HTMLVideoElement);
+    if (visibleVideo) {
+      return visibleVideo === video;
+    }
+
+    // A video with pointer-events:none is omitted from hit-testing. Allow a
+    // local overlay only if its shared player container has one video.
+    if (global.getComputedStyle(video).pointerEvents !== "none") {
+      return false;
+    }
+    let container = video.parentElement;
+    for (let depth = 0; container && depth < 2; depth += 1, container = container.parentElement) {
+      if (container === video.ownerDocument.body || container === video.ownerDocument.documentElement) {
+        break;
+      }
+      if (container.contains(event.target)) {
+        return container.querySelectorAll("video").length === 1;
+      }
+    }
+    return false;
+  }
+
   function resolveGestureTarget(video) {
+    if (isHuangguoHost(global.location && global.location.hostname)) {
+      return video.ownerDocument;
+    }
     if (!isJableHost(global.location && global.location.hostname)) {
       return video;
     }
@@ -133,5 +175,7 @@
 
   SwipeSeek.VideoDetector = VideoDetector;
   SwipeSeek.isJableHost = isJableHost;
+  SwipeSeek.isHuangguoHost = isHuangguoHost;
+  SwipeSeek.isHuangguoVideoTouched = isHuangguoVideoTouched;
   SwipeSeek.resolveGestureTarget = resolveGestureTarget;
 })(typeof globalThis !== "undefined" ? globalThis : window);

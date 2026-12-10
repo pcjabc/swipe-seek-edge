@@ -13,6 +13,7 @@
       this.video = video;
       this.eventTarget = (options && options.eventTarget) || video;
       this.captureEvents = this.eventTarget !== video;
+      this.acceptTouchStart = options && options.acceptTouchStart;
       this.settings = settings;
       this.overlay = overlay;
       this.onTripleTap = options && options.onTripleTap;
@@ -91,6 +92,10 @@
       }
 
       const touch = event.touches[0];
+      if (this.acceptTouchStart && !this.acceptTouchStart(event, touch)) {
+        return;
+      }
+
       if (!this.isTouchInScrubArea(touch.clientX, touch.clientY)) {
         return;
       }
